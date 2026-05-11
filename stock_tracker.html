@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>股票追踪本</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#181c25;--surface2:#1e2330;--surface3:#252a38;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e8eaf0;--text2:#8b90a0;--text3:#4a4f60;
+  --up:#22c55e;--up-bg:rgba(34,197,94,0.1);
+  --down:#ef4444;--down-bg:rgba(239,68,68,0.1);
+  --flat:#f59e0b;--flat-bg:rgba(245,158,11,0.1);
+  --blue:#60a5fa;--blue-bg:rgba(96,165,250,0.1);
+  --purple:#a78bfa;--purple-bg:rgba(167,139,250,0.1);
+  --r:8px;--rl:12px;
+}
+body{font-family:-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:0.5px solid var(--border);padding:0 16px}
+.nav-inner{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:2px;padding:10px 0}
+.nav-logo{font-size:15px;font-weight:700;margin-right:auto;color:var(--text);letter-spacing:-.3px}
+.nav-logo span{color:var(--up)}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 12px;border:none;background:none;cursor:pointer;color:var(--text2);border-radius:var(--r);transition:all .15s;font-family:inherit;font-size:10px;min-width:56px}
+.nav-btn i{font-size:19px}
+.nav-btn.active{color:var(--text);background:var(--surface2)}
+
+/* LAYOUT */
+.container{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+.page{display:none}.page.active{display:block}
+
+/* CARDS */
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:16px 18px;margin-bottom:14px}
+.card-title{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:14px;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+
+/* METRICS */
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.metric{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.metric-label{font-size:11px;color:var(--text2);margin-bottom:4px}
+.metric-value{font-size:18px;font-weight:700;letter-spacing:-.5px}
+
+/* FORMS */
+input,select,textarea{width:100%;padding:9px 12px;font-size:13px;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--surface2);color:var(--text);outline:none;transition:border-color .15s;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+textarea{resize:vertical;min-height:64px}
+select option{background:var(--surface2)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+label.lbl{display:block;font-size:11px;color:var(--text2);margin-bottom:5px;letter-spacing:.04em}
+.field{margin-bottom:10px}
+.btn-primary{width:100%;padding:10px;font-size:13px;font-weight:600;border:none;border-radius:var(--r);background:var(--up);color:#000;cursor:pointer;transition:opacity .15s;font-family:inherit;margin-top:4px}
+.btn-primary:hover{opacity:.85}
+.btn-sm{padding:4px 10px;font-size:11px;border:0.5px solid var(--border2);border-radius:99px;background:transparent;cursor:pointer;color:var(--text2);font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn-sm:hover{background:var(--surface3);color:var(--text)}
+.btn-sm.danger:hover{color:var(--down);border-color:var(--down)}
+
+/* FILTER */
+.filter-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.filter-btn{padding:5px 13px;font-size:12px;border:0.5px solid var(--border2);border-radius:99px;background:transparent;cursor:pointer;color:var(--text2);transition:all .15s;font-family:inherit}
+.filter-btn.active{background:var(--surface3);color:var(--text);border-color:var(--border2)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-up{background:var(--up-bg);color:var(--up)}
+.badge-down{background:var(--down-bg);color:var(--down)}
+.badge-flat{background:var(--flat-bg);color:var(--flat)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-purple{background:var(--purple-bg);color:var(--purple)}
+
+/* DIVIDER */
+.divider{height:0.5px;background:var(--border);margin:14px 0}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3);font-size:13px}
+.empty i{font-size:32px;display:block;margin-bottom:10px;opacity:.4}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--surface3);color:var(--text);border:0.5px solid var(--border2);padding:10px 20px;border-radius:99px;font-size:13px;font-weight:500;opacity:0;transition:all .3s ease;pointer-events:none;z-index:999;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;align-items:flex-end;justify-content:center;padding:0}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--rl) var(--rl) 0 0;padding:20px 18px 32px;width:100%;max-width:600px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:16px}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions button{flex:1}
+.btn-cancel{padding:10px;font-size:13px;border:0.5px solid var(--border2);border-radius:var(--r);background:transparent;cursor:pointer;color:var(--text2);font-family:inherit}
+
+/* ============ PAGE 1: 博主推荐 ============ */
+.rec-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:14px 16px;margin-bottom:10px;transition:border-color .15s}
+.rec-item:hover{border-color:var(--border2)}
+.rec-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.rec-avatar{width:36px;height:36px;border-radius:50%;background:var(--purple-bg);border:1px solid var(--purple);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--purple);flex-shrink:0}
+.rec-meta{flex:1;min-width:0}
+.rec-blogger{font-size:14px;font-weight:600}
+.rec-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.rec-stock{font-size:22px;font-weight:800;color:var(--up);letter-spacing:-.5px}
+.rec-reason{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:10px;padding:10px 12px;background:var(--surface2);border-radius:var(--r)}
+.rec-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rec-actions{margin-left:auto;display:flex;gap:6px}
+.outcome-badge{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;cursor:pointer;border:0.5px solid transparent;transition:all .15s}
+.outcome-win{background:var(--up-bg);color:var(--up);border-color:var(--up)}
+.outcome-loss{background:var(--down-bg);color:var(--down);border-color:var(--down)}
+.outcome-pending{background:var(--surface3);color:var(--text2);border-color:var(--border2)}
+
+/* ============ PAGE 2: 涨跌记录 ============ */
+.price-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.price-date{font-size:11px;color:var(--text2);min-width:72px}
+.price-stock{font-size:14px;font-weight:700;min-width:64px}
+.price-bar-wrap{flex:1;min-width:80px}
+.price-bar-track{background:var(--surface3);border-radius:3px;height:6px;overflow:hidden}
+.price-bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.price-pct{font-size:15px;font-weight:700;min-width:60px;text-align:right}
+.price-note{font-size:11px;color:var(--text2);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.price-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px;opacity:.5;transition:opacity .15s}
+.price-del:hover{opacity:1;color:var(--down)}
+
+/* ============ PAGE 3: 事件记录 ============ */
+.event-item{background:var(--surface);border-left:3px solid var(--blue);border-radius:0 var(--r) var(--r) 0;padding:12px 14px;margin-bottom:10px;border-top:0.5px solid var(--border);border-right:0.5px solid var(--border);border-bottom:0.5px solid var(--border)}
+.event-item.impact-up{border-left-color:var(--up)}
+.event-item.impact-down{border-left-color:var(--down)}
+.event-item.impact-neutral{border-left-color:var(--flat)}
+.event-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.event-date{font-size:11px;color:var(--text2)}
+.event-title{font-size:14px;font-weight:600;flex:1}
+.event-stocks{font-size:11px;color:var(--blue)}
+.event-body{font-size:13px;color:var(--text2);line-height:1.6}
+.event-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px;padding:2px;opacity:.5;transition:opacity .15s;margin-left:auto}
+.event-del:hover{opacity:1;color:var(--down)}
+
+/* ============ PAGE 4: 交易记录 ============ */
+.trade-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
+.trade-header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.trade-dir{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.dir-buy{background:var(--up-bg);color:var(--up)}
+.dir-sell{background:var(--down-bg);color:var(--down)}
+.trade-stock{font-size:15px;font-weight:700}
+.trade-date{font-size:11px;color:var(--text2);margin-left:auto}
+.trade-details{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.trade-detail{background:var(--surface2);border-radius:6px;padding:7px 10px}
+.td-label{font-size:10px;color:var(--text3);margin-bottom:3px}
+.td-value{font-size:13px;font-weight:600}
+.trade-note{font-size:12px;color:var(--text2);margin-top:8px;padding-top:8px;border-top:0.5px solid var(--border)}
+.trade-pnl{font-size:16px;font-weight:800;letter-spacing:-.3px}
+
+/* PNL summary */
+.pnl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.pnl-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rl);padding:16px}
+.pnl-label{font-size:11px;color:var(--text2);margin-bottom:6px}
+.pnl-value{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.pnl-sub{font-size:11px;color:var(--text2);margin-top:4px}
+
+@media(max-width:520px){
+  .metric-grid{grid-template-columns:repeat(2,1fr)}
+  .form-row-4{grid-template-columns:1fr 1fr}
+  .trade-details{grid-template-columns:repeat(2,1fr)}
+  .pnl-grid{grid-template-columns:1fr 1fr}
+  .nav-btn{padding:7px 8px;min-width:44px;font-size:9px}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-logo">股<span>票</span>本</div>
+    <button class="nav-btn active" onclick="goPage('tips',this)"><i class="ti ti-user-star"></i>推荐</button>
+    <button class="nav-btn" onclick="goPage('price',this)"><i class="ti ti-chart-line"></i>涨跌</button>
+    <button class="nav-btn" onclick="goPage('events',this)"><i class="ti ti-news"></i>事件</button>
+    <button class="nav-btn" onclick="goPage('trades',this)"><i class="ti ti-arrows-exchange"></i>交易</button>
+  </div>
+</nav>
+
+<div class="container">
+
+<!-- ===== PAGE 1: 博主推荐 ===== -->
+<div id="page-tips" class="page active">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus" aria-hidden="true"></i>记录推荐</div>
+    <div class="form-row-3">
+      <div class="field"><label class="lbl">博主名称</label><input type="text" id="t-blogger" placeholder="如：雪球大V"/></div>
+      <div class="field"><label class="lbl">推荐日期</label><input type="date" id="t-date"/></div>
+      <div class="field"><label class="lbl">股票代码/名称</label><input type="text" id="t-stock" placeholder="如：NVDA / 英伟达"/></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label class="lbl">平台</label>
+        <select id="t-platform"><option>微博</option><option>雪球</option><option>抖音</option><option>YouTube</option><option>微信</option><option>Twitter/X</option><option>其他</option></select>
+      </div>
+      <div class="field"><label class="lbl">推荐类型</label>
+        <select id="t-type"><option value="buy">看涨 / 买入</option><option value="sell">看跌 / 卖出</option><option value="watch">观察</option></select>
+      </div>
+    </div>
+    <div class="field"><label class="lbl">推荐理由</label><textarea id="t-reason" placeholder="博主给出的具体理由、逻辑、目标价等..."></textarea></div>
+    <button class="btn-primary" onclick="addTip()">保存推荐记录</button>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filterTips('all',this)">全部</button>
+    <button class="filter-btn" onclick="filterTips('buy',this)">看涨</button>
+    <button class="filter-btn" onclick="filterTips('sell',this)">看跌</button>
+    <button class="filter-btn" onclick="filterTips('watch',this)">观察</button>
+    <button class="filter-btn" onclick="filterTips('win',this)">✓ 对了</button>
+    <button class="filter-btn" onclick="filterTips('loss',this)">✗ 错了</button>
+  </div>
+
+  <div id="tips-list"></div>
+</div>
+
+<!-- ===== PAGE 2: 涨跌记录 ===== -->
+<div id="page-price" class="page">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus" aria-hidden="true"></i>记录涨跌</div>
+    <div class="form-row-4">
+      <div class="field"><label class="lbl">日期</label><input type="date" id="p-date"/></div>
+      <div class="field"><label class="lbl">股票代码/名称</label><input type="text" id="p-stock" placeholder="AAPL"/></div>
+      <div class="field"><label class="lbl">涨跌幅 (%)</label><input type="number" id="p-pct" placeholder="+5.2 / -3.1" step="0.01"/></div>
+      <div class="field"><label class="lbl">收盘价</label><input type="number" id="p-price" placeholder="可选" step="0.01"/></div>
+    </div>
+    <div class="field"><label class="lbl">备注（简短说明）</label><input type="text" id="p-note" placeholder="如：财报超预期 / 大盘下跌"/></div>
+    <button class="btn-primary" onclick="addPrice()">添加记录</button>
+  </div>
+
+  <div class="filter-row" id="price-filter-row">
+    <button class="filter-btn active" onclick="filterPrice('all',this)">全部</button>
+  </div>
+
+  <div id="price-list"></div>
+</div>
+
+<!-- ===== PAGE 3: 事件记录 ===== -->
+<div id="page-events" class="page">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus" aria-hidden="true"></i>记录市场事件</div>
+    <div class="form-row">
+      <div class="field"><label class="lbl">日期</label><input type="date" id="e-date"/></div>
+      <div class="field"><label class="lbl">影响股票（逗号分隔）</label><input type="text" id="e-stocks" placeholder="NVDA, AMD, 英伟达"/></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label class="lbl">事件标题</label><input type="text" id="e-title" placeholder="如：美联储加息25基点"/></div>
+      <div class="field"><label class="lbl">市场影响</label>
+        <select id="e-impact">
+          <option value="up">利好 / 上涨</option>
+          <option value="down">利空 / 下跌</option>
+          <option value="neutral">中性 / 混合</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label class="lbl">事件详情</label><textarea id="e-body" placeholder="具体发生了什么？为什么影响股价？详细记录..."></textarea></div>
+    <button class="btn-primary" onclick="addEvent()">保存事件</button>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filterEvents('all',this)">全部</button>
+    <button class="filter-btn" onclick="filterEvents('up',this)">利好</button>
+    <button class="filter-btn" onclick="filterEvents('down',this)">利空</button>
+    <button class="filter-btn" onclick="filterEvents('neutral',this)">中性</button>
+  </div>
+
+  <div id="events-list"></div>
+</div>
+
+<!-- ===== PAGE 4: 交易记录 ===== -->
+<div id="page-trades" class="page">
+  <div class="pnl-grid">
+    <div class="pnl-card">
+      <div class="pnl-label">总盈亏</div>
+      <div class="pnl-value" id="pnl-total">¥0</div>
+      <div class="pnl-sub" id="pnl-sub">共 0 笔已平仓</div>
+    </div>
+    <div class="pnl-card">
+      <div class="pnl-label">胜率</div>
+      <div class="pnl-value" id="pnl-rate">—</div>
+      <div class="pnl-sub" id="pnl-rate-sub">盈利 0 / 亏损 0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-plus" aria-hidden="true"></i>记录交易</div>
+    <div class="form-row">
+      <div class="field"><label class="lbl">方向</label>
+        <select id="tr-dir"><option value="buy">买入 / 开仓</option><option value="sell">卖出 / 平仓</option></select>
+      </div>
+      <div class="field"><label class="lbl">股票代码/名称</label><input type="text" id="tr-stock" placeholder="TSLA / 特斯拉"/></div>
+    </div>
+    <div class="form-row-4">
+      <div class="field"><label class="lbl">交易日期</label><input type="date" id="tr-date"/></div>
+      <div class="field"><label class="lbl">价格</label><input type="number" id="tr-price" placeholder="成交价" step="0.01"/></div>
+      <div class="field"><label class="lbl">数量（股）</label><input type="number" id="tr-qty" placeholder="100" step="1"/></div>
+      <div class="field"><label class="lbl">手续费</label><input type="number" id="tr-fee" placeholder="0" step="0.01"/></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label class="lbl">对应开仓价（平仓时填）</label><input type="number" id="tr-open-price" placeholder="平仓才需要填" step="0.01"/></div>
+      <div class="field"><label class="lbl">备注</label><input type="text" id="tr-note" placeholder="交易原因、策略等"/></div>
+    </div>
+    <button class="btn-primary" onclick="addTrade()">保存交易</button>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filterTrades('all',this)">全部</button>
+    <button class="filter-btn" onclick="filterTrades('buy',this)">买入</button>
+    <button class="filter-btn" onclick="filterTrades('sell',this)">卖出</button>
+    <button class="filter-btn" onclick="filterTrades('profit',this)">盈利</button>
+    <button class="filter-btn" onclick="filterTrades('loss',this)">亏损</button>
+  </div>
+
+  <div id="trades-list"></div>
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- UTILS ----
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtMoney(n){const abs=Math.abs(n);const s='¥'+abs.toLocaleString('zh-CN',{minimumFractionDigits:0,maximumFractionDigits:0});return n>=0?s:'−'+s;}
+function fmtPct(n){return(n>=0?'+':'')+n.toFixed(2)+'%';}
+const today=new Date().toISOString().slice(0,10);
+
+// ---- DATA ----
+let tips=ld('st_tips',[]);
+let prices=ld('st_prices',[]);
+let events=ld('st_events',[]);
+let trades=ld('st_trades',[]);
+let tipId=tips.length?Math.max(...tips.map(x=>x.id))+1:1;
+let priceId=prices.length?Math.max(...prices.map(x=>x.id))+1:1;
+let eventId=events.length?Math.max(...events.map(x=>x.id))+1:1;
+let tradeId=trades.length?Math.max(...trades.map(x=>x.id))+1:1;
+let tipFilter='all', priceFilter='all', eventFilter='all', tradeFilter='all';
+
+// ---- NAV ----
+function goPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='tips')renderTips();
+  if(name==='price')renderPrice();
+  if(name==='events')renderEvents();
+  if(name==='trades')renderTrades();
+}
+
+// ---- TIPS ----
+const TYPE_MAP={buy:{label:'看涨',cls:'badge-up'},sell:{label:'看跌',cls:'badge-down'},watch:{label:'观察',cls:'badge-flat'}};
+const PLAT_COLORS={'雪球':'#2196F3','微博':'#E83828','抖音':'#000','YouTube':'#FF0000','微信':'#07C160','Twitter/X':'#1DA1F2','其他':'#888'};
+
+function addTip(){
+  const blogger=document.getElementById('t-blogger').value.trim();
+  const date=document.getElementById('t-date').value||today;
+  const stock=document.getElementById('t-stock').value.trim();
+  const platform=document.getElementById('t-platform').value;
+  const type=document.getElementById('t-type').value;
+  const reason=document.getElementById('t-reason').value.trim();
+  if(!blogger){toast('请填写博主名称');return;}
+  if(!stock){toast('请填写股票');return;}
+  tips.unshift({id:tipId++,blogger,date,stock,platform,type,reason,outcome:'pending'});
+  sv('st_tips',tips);
+  document.getElementById('t-blogger').value='';
+  document.getElementById('t-stock').value='';
+  document.getElementById('t-reason').value='';
+  toast('已保存推荐记录');
+  renderTips();
+}
+function setOutcome(id,o){
+  const t=tips.find(x=>x.id===id);if(!t)return;
+  t.outcome=t.outcome===o?'pending':o;
+  sv('st_tips',tips);renderTips();
+}
+function deleteTip(id){
+  if(!confirm('确定删除？'))return;
+  tips=tips.filter(x=>x.id!==id);sv('st_tips',tips);renderTips();
+}
+function filterTips(f,el){
+  tipFilter=f;
+  document.querySelectorAll('#page-tips .filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');renderTips();
+}
+function renderTips(){
+  let list=tips;
+  if(tipFilter==='buy')list=list.filter(x=>x.type==='buy');
+  else if(tipFilter==='sell')list=list.filter(x=>x.type==='sell');
+  else if(tipFilter==='watch')list=list.filter(x=>x.type==='watch');
+  else if(tipFilter==='win')list=list.filter(x=>x.outcome==='win');
+  else if(tipFilter==='loss')list=list.filter(x=>x.outcome==='loss');
+  const el=document.getElementById('tips-list');
+  if(!list.length){el.innerHTML='<div class="empty"><i class="ti ti-user-star"></i>还没有推荐记录</div>';return;}
+  el.innerHTML=list.map(t=>{
+    const tm=TYPE_MAP[t.type]||TYPE_MAP.watch;
+    const initials=t.blogger.slice(0,2);
+    const oc=t.outcome;
+    return`<div class="rec-item">
+      <div class="rec-header">
+        <div class="rec-avatar">${esc(initials)}</div>
+        <div class="rec-meta">
+          <div class="rec-blogger">${esc(t.blogger)}</div>
+          <div class="rec-sub">${esc(t.platform)} · ${t.date}</div>
+        </div>
+        <div class="rec-stock">${esc(t.stock)}</div>
+      </div>
+      ${t.reason?`<div class="rec-reason">${esc(t.reason)}</div>`:''}
+      <div class="rec-footer">
+        <span class="badge ${tm.cls}">${tm.label}</span>
+        <span style="font-size:11px;color:var(--text2)">验证结果：</span>
+        <span class="outcome-badge ${oc==='win'?'outcome-win':'outcome-pending'}" onclick="setOutcome(${t.id},'win')" title="标记为对了">✓ 对了</span>
+        <span class="outcome-badge ${oc==='loss'?'outcome-loss':'outcome-pending'}" onclick="setOutcome(${t.id},'loss')" title="标记为错了">✗ 错了</span>
+        <div class="rec-actions">
+          <button class="btn-sm danger" onclick="deleteTip(${t.id})">删除</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---- PRICE ----
+function addPrice(){
+  const date=document.getElementById('p-date').value||today;
+  const stock=document.getElementById('p-stock').value.trim();
+  const pct=parseFloat(document.getElementById('p-pct').value);
+  const price=parseFloat(document.getElementById('p-price').value)||null;
+  const note=document.getElementById('p-note').value.trim();
+  if(!stock){toast('请填写股票');return;}
+  if(isNaN(pct)){toast('请填写涨跌幅');return;}
+  prices.unshift({id:priceId++,date,stock,pct,price,note});
+  sv('st_prices',prices);
+  document.getElementById('p-stock').value='';
+  document.getElementById('p-pct').value='';
+  document.getElementById('p-price').value='';
+  document.getElementById('p-note').value='';
+  toast('已添加涨跌记录');
+  renderPrice();
+}
+function deletePrice(id){
+  prices=prices.filter(x=>x.id!==id);sv('st_prices',prices);renderPrice();
+}
+function filterPrice(f,el){
+  priceFilter=f;
+  document.querySelectorAll('#page-price .filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');renderPrice();
+}
+function renderPrice(){
+  // build stock filter buttons
+  const stocks=[...new Set(prices.map(x=>x.stock))];
+  const fr=document.getElementById('price-filter-row');
+  fr.innerHTML='<button class="filter-btn'+(priceFilter==='all'?' active':'')+'" onclick="filterPrice(\'all\',this)">全部</button>'
+    +stocks.map(s=>`<button class="filter-btn${priceFilter===s?' active':''}" onclick="filterPrice('${esc(s)}',this)">${esc(s)}</button>`).join('');
+
+  let list=priceFilter==='all'?prices:prices.filter(x=>x.stock===priceFilter);
+  const el=document.getElementById('price-list');
+  if(!list.length){el.innerHTML='<div class="empty"><i class="ti ti-chart-line"></i>还没有涨跌记录</div>';return;}
+
+  const maxAbs=Math.max(...list.map(x=>Math.abs(x.pct)),1);
+  el.innerHTML=list.map(p=>{
+    const isUp=p.pct>0,isDown=p.pct<0;
+    const color=isUp?'var(--up)':isDown?'var(--down)':'var(--flat)';
+    const barW=Math.round(Math.abs(p.pct)/maxAbs*100);
+    return`<div class="price-item">
+      <div class="price-date">${p.date}</div>
+      <div class="price-stock">${esc(p.stock)}</div>
+      <div class="price-bar-wrap">
+        <div class="price-bar-track"><div class="price-bar-fill" style="width:${barW}%;background:${color}"></div></div>
+      </div>
+      <div class="price-pct" style="color:${color}">${fmtPct(p.pct)}</div>
+      ${p.price?`<div style="font-size:11px;color:var(--text2);min-width:48px">¥${p.price}</div>`:''}
+      ${p.note?`<div class="price-note" title="${esc(p.note)}">${esc(p.note)}</div>`:''}
+      <button class="price-del" onclick="deletePrice(${p.id})" title="删除"><i class="ti ti-x"></i></button>
+    </div>`;
+  }).join('');
+}
+
+// ---- EVENTS ----
+function addEvent(){
+  const date=document.getElementById('e-date').value||today;
+  const stocks=document.getElementById('e-stocks').value.trim();
+  const title=document.getElementById('e-title').value.trim();
+  const impact=document.getElementById('e-impact').value;
+  const body=document.getElementById('e-body').value.trim();
+  if(!title){toast('请填写事件标题');return;}
+  events.unshift({id:eventId++,date,stocks,title,impact,body});
+  sv('st_events',events);
+  document.getElementById('e-stocks').value='';
+  document.getElementById('e-title').value='';
+  document.getElementById('e-body').value='';
+  toast('已保存事件记录');
+  renderEvents();
+}
+function deleteEvent(id){
+  if(!confirm('确定删除？'))return;
+  events=events.filter(x=>x.id!==id);sv('st_events',events);renderEvents();
+}
+function filterEvents(f,el){
+  eventFilter=f;
+  document.querySelectorAll('#page-events .filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');renderEvents();
+}
+const IMPACT_MAP={up:{label:'利好',cls:'badge-up'},down:{label:'利空',cls:'badge-down'},neutral:{label:'中性',cls:'badge-flat'}};
+function renderEvents(){
+  let list=eventFilter==='all'?events:events.filter(x=>x.impact===eventFilter);
+  const el=document.getElementById('events-list');
+  if(!list.length){el.innerHTML='<div class="empty"><i class="ti ti-news"></i>还没有事件记录</div>';return;}
+  el.innerHTML=list.map(e=>{
+    const im=IMPACT_MAP[e.impact]||IMPACT_MAP.neutral;
+    return`<div class="event-item impact-${e.impact}">
+      <div class="event-header">
+        <span class="event-date">${e.date}</span>
+        <span class="event-title">${esc(e.title)}</span>
+        <span class="badge ${im.cls}">${im.label}</span>
+        ${e.stocks?`<span class="event-stocks">${esc(e.stocks)}</span>`:''}
+        <button class="event-del" onclick="deleteEvent(${e.id})" title="删除"><i class="ti ti-x"></i></button>
+      </div>
+      ${e.body?`<div class="event-body">${esc(e.body)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ---- TRADES ----
+function addTrade(){
+  const dir=document.getElementById('tr-dir').value;
+  const stock=document.getElementById('tr-stock').value.trim();
+  const date=document.getElementById('tr-date').value||today;
+  const price=parseFloat(document.getElementById('tr-price').value);
+  const qty=parseFloat(document.getElementById('tr-qty').value);
+  const fee=parseFloat(document.getElementById('tr-fee').value)||0;
+  const openPrice=parseFloat(document.getElementById('tr-open-price').value)||null;
+  const note=document.getElementById('tr-note').value.trim();
+  if(!stock){toast('请填写股票');return;}
+  if(!price||price<=0){toast('请填写成交价格');return;}
+  if(!qty||qty<=0){toast('请填写数量');return;}
+  let pnl=null;
+  if(dir==='sell'&&openPrice){
+    pnl=(price-openPrice)*qty-fee;
+  }
+  trades.unshift({id:tradeId++,dir,stock,date,price,qty,fee,openPrice,note,pnl});
+  sv('st_trades',trades);
+  document.getElementById('tr-stock').value='';
+  document.getElementById('tr-price').value='';
+  document.getElementById('tr-qty').value='';
+  document.getElementById('tr-fee').value='';
+  document.getElementById('tr-open-price').value='';
+  document.getElementById('tr-note').value='';
+  toast('已保存交易记录');
+  renderTrades();
+}
+function deleteTrade(id){
+  if(!confirm('确定删除？'))return;
+  trades=trades.filter(x=>x.id!==id);sv('st_trades',trades);renderTrades();
+}
+function filterTrades(f,el){
+  tradeFilter=f;
+  document.querySelectorAll('#page-trades .filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');renderTrades();
+}
+function renderTrades(){
+  const closed=trades.filter(x=>x.pnl!==null&&x.pnl!==undefined);
+  const totalPnl=closed.reduce((s,x)=>s+x.pnl,0);
+  const wins=closed.filter(x=>x.pnl>0).length;
+  const losses=closed.filter(x=>x.pnl<=0).length;
+  const rate=closed.length?Math.round(wins/closed.length*100):null;
+
+  const pnlEl=document.getElementById('pnl-total');
+  pnlEl.textContent=fmtMoney(totalPnl);
+  pnlEl.style.color=totalPnl>0?'var(--up)':totalPnl<0?'var(--down)':'var(--text)';
+  document.getElementById('pnl-sub').textContent=`共 ${closed.length} 笔已平仓`;
+  document.getElementById('pnl-rate').textContent=rate!==null?rate+'%':'—';
+  document.getElementById('pnl-rate').style.color=rate>50?'var(--up)':rate<50?'var(--down)':'var(--text)';
+  document.getElementById('pnl-rate-sub').textContent=`盈利 ${wins} / 亏损 ${losses}`;
+
+  let list=trades;
+  if(tradeFilter==='buy')list=list.filter(x=>x.dir==='buy');
+  else if(tradeFilter==='sell')list=list.filter(x=>x.dir==='sell');
+  else if(tradeFilter==='profit')list=list.filter(x=>x.pnl!=null&&x.pnl>0);
+  else if(tradeFilter==='loss')list=list.filter(x=>x.pnl!=null&&x.pnl<=0);
+
+  const el=document.getElementById('trades-list');
+  if(!list.length){el.innerHTML='<div class="empty"><i class="ti ti-arrows-exchange"></i>还没有交易记录</div>';return;}
+  el.innerHTML=list.map(t=>{
+    const isBuy=t.dir==='buy';
+    const total=(t.price*t.qty).toFixed(0);
+    const hasPnl=t.pnl!==null&&t.pnl!==undefined;
+    const pnlColor=hasPnl?(t.pnl>0?'var(--up)':'var(--down)'):'var(--text2)';
+    return`<div class="trade-item">
+      <div class="trade-header">
+        <div class="trade-dir ${isBuy?'dir-buy':'dir-sell'}">${isBuy?'买':'卖'}</div>
+        <div class="trade-stock">${esc(t.stock)}</div>
+        ${hasPnl?`<div class="trade-pnl" style="color:${pnlColor};margin-left:8px">${t.pnl>0?'+':''}${fmtMoney(t.pnl)}</div>`:''}
+        <div class="trade-date">${t.date}</div>
+        <button class="btn-sm danger" onclick="deleteTrade(${t.id})">删除</button>
+      </div>
+      <div class="trade-details">
+        <div class="trade-detail"><div class="td-label">${isBuy?'买入价':'卖出价'}</div><div class="td-value">¥${t.price}</div></div>
+        <div class="trade-detail"><div class="td-label">数量</div><div class="td-value">${t.qty} 股</div></div>
+        <div class="trade-detail"><div class="td-label">总金额</div><div class="td-value">¥${parseInt(total).toLocaleString()}</div></div>
+        <div class="trade-detail"><div class="td-label">${t.openPrice?'开仓价':'手续费'}</div><div class="td-value">${t.openPrice?'¥'+t.openPrice:'¥'+t.fee}</div></div>
+      </div>
+      ${t.note?`<div class="trade-note">${esc(t.note)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ---- INIT ----
+['t-date','p-date','e-date','tr-date'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.value=today;
+});
+renderTips();
+</script>
+</body>
+</html>
